@@ -136,6 +136,13 @@
 <div class="toast" id="toast"></div>
 
 <script>
+function errBox(e){
+  const msg=(e&&(e.message||e.error_description||e.hint||e.code))||String(e);
+  const m=document.getElementById("mode");
+  if(m){ m.className="mode "+(m.classList.contains("cloud")||m.classList.contains("local")||m.classList.contains("off")?"off":"off");
+    m.innerHTML="⚠️ Supabase에서 불러오지 못했어요.<br><small style='word-break:break-all'>오류: "+String(msg).replace(/[<>&]/g,"")+"</small>"; }
+}
+
 /* 🔑 Supabase 키는 config.js 한 곳에서 관리해요 */
 const CFG = window.OSAKA_CONFIG || {};
 const SUPABASE_URL = CFG.SUPABASE_URL || "";
@@ -154,7 +161,7 @@ const CATS = [
 ];
 const PAYERS = ["공용","아빠","엄마","나","동생"];
 const PEOPLE = 4;
-const RATE = (()=>{ try{ const r=parseFloat(localStorage.getItem("yoo-osaka-rate")); if(r>0) return r; }catch(e){} return 8.63; })();
+const RATE = (()=>{ try{ const r=parseFloat(localStorage.getItem("yoo-osaka-rate")); if(r>0) return r; }catch(e){} return 8.30; })();
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -226,7 +233,7 @@ function render(){
 }
 async function load(showToast){
   try{ rows = await store.list(); render(); if(showToast) toast("최신 내역을 불러왔어요"); }
-  catch(e){ toast("불러오기 실패 · 인터넷 연결을 확인해 주세요"); console.error(e); }
+  catch(e){ console.error(e); if(sb) errBox(e); toast("불러오기 실패"); }
 }
 
 $("#chips").addEventListener("click",e=>{ const b=e.target.closest(".chip"); if(!b) return; filter=b.dataset.d; render(); });
@@ -238,7 +245,7 @@ $("#add").addEventListener("click", async ()=>{
   const row={ day:$("#fDay").value, title, category:$("#fCat").value, amount_yen:amt, payer:$("#fPayer").value, memo:$("#fMemo").value.trim() };
   $("#add").disabled=true;
   try{ await store.add(row); $("#fTitle").value=""; $("#fAmt").value=""; $("#fMemo").value=""; $("#fWon").textContent=""; await load(); toast("추가했어요 ✅"); }
-  catch(e){ toast("저장 실패 · 다시 시도해 주세요"); console.error(e); }
+  catch(e){ console.error(e); if(sb) errBox(e); toast("저장 실패 · 다시 시도해 주세요"); }
   $("#add").disabled=false;
 });
 $("#days").addEventListener("click", async e=>{
